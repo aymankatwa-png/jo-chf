@@ -350,6 +350,7 @@ export const VISIT_RANGE_RULES = [
   { path: 'sbp', min: 50, max: 260, hard: true, label: 'Systolic BP' },
   { path: 'dbp', min: 20, max: 160, hard: true, label: 'Diastolic BP' },
   { path: 'hr', min: 20, max: 250, hard: true, label: 'Heart rate' },
+  { path: 'labs.gfr', min: 1, max: 200, hard: true, label: 'GFR', unit: 'mL/min/1.73m²' },
   { path: 'weight', min: 25, max: 300, hard: true, label: 'Weight' },
   { path: 'labs.k', min: 2, max: 8, hard: true, label: 'Potassium' },
   { path: 'labs.na', min: 110, max: 170, hard: true, label: 'Sodium' },

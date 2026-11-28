@@ -3,13 +3,28 @@
 import { esc, icon, attr } from '../ui/dom.js';
 import { CHECK, dateInput } from '../ui/fields.js';
 import * as L from '../core/logic.js';
-import { COMORBIDITIES, reasonsFor, FREQS, KCCQ_FORM, DEVICES, DEVICE_STATUS, YNU } from '../core/schema.js';
+import { BRANDS, DOSE_OPTIONS, COMORBIDITIES, reasonsFor, FREQS, KCCQ_FORM, DEVICES, DEVICE_STATUS, YNU } from '../core/schema.js';
 
 const sel = (k, opts, v, ro, ph = 'Choose…') => `<select class="input" data-k="${k}" data-t="select"${attr('disabled', ro)}><option value="">${ph}</option>${opts.map(([a, b]) => `<option value="${esc(a)}"${a === v ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
 const seg = (k, opts, v, ro) => `<div class="seg">${opts.map(([a, b]) => `<button type="button" data-k="${k}" data-t="seg" data-v="${esc(a)}" aria-pressed="${a === v}"${attr('disabled', ro)}>${esc(b)}</button>`).join('')}</div>`;
 const multi = (k, opts, v, ro) => `<div class="checks">${opts.map(([a, b]) => `<label class="chip-check"><input type="checkbox" data-k="${k}" data-t="multi" value="${esc(a)}"${(v || []).includes(a) ? ' checked' : ''}${attr('disabled', ro)}><span class="box">${CHECK}</span>${esc(b)}</label>`).join('')}</div>`;
 const numIn = (k, v, ro, unit, ph = '') => `<div class="with-unit"><input class="input" inputmode="decimal" data-k="${k}" data-t="number" value="${v ?? ''}" placeholder="${ph}"${attr('readonly', ro)}>${unit ? `<span class="unit">${unit}</span>` : ''}</div>`;
 const txt = (k, v, ro, ph = '') => `<input class="input" data-k="${k}" data-t="text" value="${esc(v ?? '')}" placeholder="${esc(ph)}"${attr('readonly', ro)}>`;
+
+// Commercial name: free text with suggestions (BRANDS) for the chosen drug.
+const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const brandIn = (k, v, ro, drug) => {
+  const list = BRANDS[drug];
+  if (!list) return txt(k, v, ro, 'Brand name');
+  const id = 'brands-' + slug(drug) + '-' + slug(k);
+  return `<input class="input" list="${id}" data-k="${k}" data-t="text" value="${esc(v ?? '')}" placeholder="Choose or type"${attr('readonly', ro)}><datalist id="${id}">${list.map(b => `<option value="${esc(b)}">`).join('')}</datalist>`;
+};
+// Fixed strengths (e.g. sacubitril/valsartan 24/26, 49/51, 97/103 mg).
+const doseSel = (k, v, ro, drug) => {
+  const opts = DOSE_OPTIONS[drug].slice();
+  if (v != null && !opts.some(([a]) => a === v)) opts.push([v, `${v} mg (total)`]);
+  return `<select class="input" data-k="${k}" data-t="selnum"${attr('disabled', ro)}><option value="">Choose…</option>${opts.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
+};
 
 // ---------- comorbidities ----------
 export function comorbiditiesSection(rec, ro) {
@@ -45,8 +60,8 @@ export function medsSection(sec, rec, ctx) {
       const pct = daily != null && tgt ? Math.round(100 * daily / tgt) : null;
       return `<div class="med-row">
         <div class="field"><span class="lbl tiny muted">Drug</span><select class="input" data-k="${sec.path}.${i}.drug" data-t="select"${attr('disabled', ro)}>${drugs.map(d => `<option${d.drug === m.drug ? ' selected' : ''}>${esc(d.drug)}</option>`).join('')}</select></div>
-        <div class="field"><span class="lbl tiny muted">Commercial name</span>${txt(`${sec.path}.${i}.brand`, m.brand, ro, 'Brand name')}</div>
-        <div class="field"><span class="lbl tiny muted">Dose each time</span>${numIn(`${sec.path}.${i}.dose`, m.dose, ro, 'mg')}</div>
+        <div class="field"><span class="lbl tiny muted">Commercial name</span>${brandIn(`${sec.path}.${i}.brand`, m.brand, ro, m.drug)}</div>
+        <div class="field"><span class="lbl tiny muted">Dose each time</span>${DOSE_OPTIONS[m.drug] ? doseSel(`${sec.path}.${i}.dose`, m.dose, ro, m.drug) : numIn(`${sec.path}.${i}.dose`, m.dose, ro, 'mg')}</div>
         <div class="field"><span class="lbl tiny muted">How often</span>${sel(`${sec.path}.${i}.freq`, FREQS, m.freq, ro, 'Frequency')}</div>
         <div class="dose-meter"><div class="bar"><i class="${pct >= 100 ? 'ok' : ''}" style="width:${Math.min(100, pct || 0)}%"></i></div>
           <div class="txt">${pct == null ? 'Enter dose and frequency' : `<b>${pct}%</b> of target`} · target ${esc(t?.label || '')}</div></div>

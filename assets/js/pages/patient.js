@@ -407,6 +407,10 @@ async function renderRecord(root, id, tab, app) {
       onOpen: back => bindFields(back.querySelector('#cf'), () => a, () => { }),
     });
   }
+  // Visit labs: eGFR is calculated from this visit's creatinine and the patient's age on the visit date and sex.
+  function visitLabFields() {
+    return VISIT_LAB_FIELDS.map(f => f.visitEgfr ? { ...f, calc: vv => { const e = L.egfrCKDEPI2021(vv.labs?.creat, L.ageAt(rec.demographics?.dob, vv.date || L.todayISO()), rec.demographics?.sex); return e == null ? '' : e + ' mL/min/1.73m²'; } } : f);
+  }
   function openVisit(key) {
     const V = L.VISITS.find(x => x.key === key);
     const existing = data.visits.find(x => x.visit === key);
@@ -427,7 +431,7 @@ async function renderRecord(root, id, tab, app) {
             <div class="field full"><span class="lbl">Adverse drug events since last visit</span><div class="checks">${ADE.map(([a, b]) => `<label class="chip-check"><input type="checkbox" data-k="ade" data-t="multi" value="${a}"${(v.ade || []).includes(a) ? ' checked' : ''}${attr('disabled', ro)}><span class="box">${CHECK}</span>${b}</label>`).join('')}</div></div>
             <div class="field full"><span class="lbl">New devices or interventions since last visit</span><input class="input" data-k="newDevices" data-t="text" value="${esc(v.newDevices || '')}" placeholder="For example: CRT-D implanted 12/03/2026 (also update the Devices tab)"${attr('readonly', ro)}></div>
           </div>
-          <h3 style="margin-top:20px">Laboratory (if available)</h3><div class="fgrid" style="margin-top:10px">${VISIT_LAB_FIELDS.map(f => field(f, ctx)).join('')}</div>
+          <h3 style="margin-top:20px">Laboratory (if available)</h3><div class="fgrid" style="margin-top:10px">${visitLabFields().map(f => field(f, ctx)).join('')}</div>
           ${isKccq ? `<h3 style="margin-top:20px">KCCQ-12</h3><div style="margin-top:10px">${kccqSection('kccq', v, ro, s)}</div>` : ''}
           <div class="field" style="margin-top:16px"><span class="lbl">Events since the last visit</span><p class="small ink2">Hospital admissions and urgent visits are entered as separate records in the <a href="#/patient/${id}/events">Events</a> tab.</p></div>` : ''}
         <div class="field"><span class="lbl">Notes</span><textarea class="input" data-k="notes" data-t="text"${attr('readonly', ro)}>${esc(v.notes || '')}</textarea></div>`;
@@ -448,7 +452,7 @@ async function renderRecord(root, id, tab, app) {
       onOpen: back => {
         const el = back.querySelector('#vf'); renderBody(el);
         const rerender = () => { const sc = back.querySelector('.modal-body').scrollTop; renderBody(el); back.querySelector('.modal-body').scrollTop = sc; };
-        bindFields(el, () => v, (k, o) => { if (o.structural) rerender(); });
+        bindFields(el, () => v, (k, o) => { if (o.structural) rerender(); else if (k === 'labs.creat' || k === 'date') refreshComputed(el, visitLabFields(), v); });
         bindMeds(el, () => v, () => rerender(), targets);
       },
     });

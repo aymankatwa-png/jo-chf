@@ -11,7 +11,7 @@ export const GOVERNORATES = o('Amman', 'Irbid', 'Zarqa', 'Balqa', 'Mafraq', 'Kar
 GOVERNORATES.splice(GOVERNORATES.length - 1, 0, ...['Jerusalem', 'Ramallah and Al-Bireh', 'Nablus', 'Hebron', 'Bethlehem', 'Jenin', 'Tulkarm', 'Qalqilya', 'Salfit', 'Tubas', 'Jericho', 'North Gaza', 'Gaza', 'Deir al-Balah', 'Khan Yunis', 'Rafah'].map(g => ['ps-' + g.toLowerCase().replace(/[^a-z]+/g, '-'), 'Palestine: ' + g]));
 export const EDUCATION = o(['none', 'No formal education'], ['primary', 'Primary'], ['secondary', 'Secondary'], ['diploma', 'Diploma'], ['university', 'University'], ['postgrad', 'Postgraduate'], ['unk', 'Unknown']);
 export const COVERAGE = o(['moh', 'Ministry of Health'], ['rms', 'Royal Medical Services'], ['private', 'Private insurance'], ['unrwa', 'UNRWA'], ['self', 'Self-pay'], ['other', 'Other']);
-export const SMOKING = o(['never', 'Never'], ['former', 'Former'], ['cigarettes', 'Current cigarettes'], ['waterpipe', 'Waterpipe (argileh)'], ['ecig', 'E-cigarette']);
+export const SMOKING = o(['never', 'Never'], ['former', 'Former'], ['cigarettes', 'Current cigarettes'], ['waterpipe', 'Waterpipe (argileh)'], ['ecig', 'E-cigarette'], ['heated', 'Heated tobacco (e.g. IQOS)'], ['other', 'Other']);
 export const SETTING = o(['inpatient', 'Inpatient'], ['outpatient', 'Outpatient']);
 export const HF_TYPE = o(['new', 'New-onset HF'], ['decomp', 'Decompensated chronic HF'], ['stable', 'Chronic stable HF']);
 export const STAGE = o(['C', 'C (symptomatic)'], ['D', 'D (advanced)']);
@@ -142,6 +142,7 @@ export const TABS = [
           { k: 'demographics.coverage', label: 'Health coverage', type: 'select', opts: COVERAGE, req: true, nd: true },
           { k: 'demographics.coverageOther', label: 'Other coverage', type: 'text', show: p => p.demographics?.coverage === 'other' },
           { k: 'demographics.smoking', label: 'Smoking (multiple allowed)', type: 'multi', opts: SMOKING, req: true, nd: true, full: true },
+          { k: 'demographics.smokingOther', label: 'Other smoking (specify)', type: 'text', show: p => (p.demographics?.smoking || []).includes('other') },
           { k: 'demographics.packYears', label: 'Pack-years (cigarettes)', type: 'number', unit: 'pack-years', min: 0, step: 0.5, help: 'Packs per day × years smoked. Example: 1 pack a day for 20 years = 20.', show: p => (p.demographics?.smoking || []).includes('cigarettes') },
         ]
       },
@@ -316,6 +317,8 @@ export const VISIT_FIELDS = [
 export const VISIT_LAB_FIELDS = [
   { k: 'labs.date', label: 'Date of sample', type: 'date' },
   { k: 'labs.creat', label: 'Creatinine', type: 'lab', lab: 'creat' },
+  { k: 'labs.egfr', label: 'eGFR (CKD-EPI 2021, automatic)', type: 'computed', visitEgfr: true },
+  { k: 'labs.gfr', label: 'GFR (as reported by the lab)', type: 'number', unit: 'mL/min/1.73m²', min: 1, max: 200 },
   { k: 'labs.k', label: 'Potassium', type: 'lab', lab: 'k' },
   { k: 'labs.na', label: 'Sodium', type: 'lab', lab: 'na' },
   { k: 'labs.ntprobnp', label: 'NT-proBNP', type: 'lab', lab: 'ntprobnp' },
@@ -363,3 +366,14 @@ export function allFields() {
 }
 export function optionLabel(opts, v) { const x = (opts || []).find(p => p[0] === v); return x ? x[1] : v; }
 export { kccqScores };
+
+// Commercial (trade) names offered as suggestions in medicine rows. Doctors can still type any other name.
+export const BRANDS = {
+  'Sacubitril/valsartan': ['Entresto', 'Vatril'],
+  Empagliflozin: ['Jardiance'],
+  Dapagliflozin: ['Forxiga'],
+};
+// Fixed tablet strengths. The value stored is the total mg of the combination, so GDMT % keeps working.
+export const DOSE_OPTIONS = {
+  'Sacubitril/valsartan': [[50, '24/26 mg'], [100, '49/51 mg'], [200, '97/103 mg']],
+};

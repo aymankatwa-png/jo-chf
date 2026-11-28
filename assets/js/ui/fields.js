@@ -89,6 +89,7 @@ export function bindFields(root, getObj, onChange) {
     const k = el.dataset.k; if (!k) return;
     const t = el.dataset.t;
     if (t === 'select') { setPath(obj, k, el.value || undefined); onChange(k, { structural: true }); }
+    else if (t === 'selnum') { setPath(obj, k, el.value === '' ? undefined : Number(el.value)); onChange(k, { structural: true }); }
     else if (t === 'check') { setPath(obj, k, el.checked || undefined); onChange(k, { structural: true }); }
     else if (t === 'multi') { const cur = new Set(getPath(obj, k) || []); el.checked ? cur.add(el.value) : cur.delete(el.value); setPath(obj, k, cur.size ? [...cur] : undefined); onChange(k, { structural: true }); }
     else if (t === 'date' && el.value && !dmyToISO(el.value)) { onChange(k, { structural: false, badDate: true }); }
