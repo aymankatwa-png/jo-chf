@@ -77,7 +77,7 @@ jobs:
             <p style="margin:0 0 14px;color:#555">${process.env.STAMP} · file size ${kb} KB</p>
             <table>${row('patients','Patients')}${row('visits','Follow-up visits')}${row('events','Events')}${row('users','User accounts')}${row('centers','Centers')}</table>
             <p>${attach ? 'The full database is attached' : 'The file is too large to attach. Download it here (kept 90 days): <a href="' + process.env.RUN_URL + '">backup run</a>'}. It is encrypted (AES-256), so it is safe in email. It can only be opened with the registry key (PII_KEY), which is never sent by email.</p>
-            <p style="color:#555;font-size:12px">To restore, see "Restore a backup" in SETUP.md in the GitHub repository. Daily copies are also kept on GitHub for 90 days, and Cloudflare keeps 30 days of history.</p></div>`;
+            <p style="color:#555;font-size:12px">To open it: go to https://jopalchf.com/tools/open-backup.html, choose the file and paste the key. To restore the live system, see "Restore a backup" in SETUP.md. Daily copies are also kept on GitHub for 90 days, and Cloudflare keeps 30 days of history.</p></div>`;
           const msg = { sender: { name: 'JoPal-CHF Registry', email: 'media@moomken.org' }, to, subject: `JoPal-CHF weekly backup ${process.env.STAMP} (${counts.patients ?? 0} patients)`, htmlContent: html };
           if (attach) msg.attachment = [{ name: f, content: buf.toString('base64') }];
           process.stdout.write(JSON.stringify(msg));

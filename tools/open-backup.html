@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))location.replace('https://'+location.host+location.pathname+location.search+location.hash)</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open a Backup</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --paper: #FBF6F5; --card: #fff; --ink: #14182B; --ink-2: #474D66; --line: #E9DEDB; --trace: #D42A3C; --ok: #1F8A5B; --bad: #C0392B; }
+  @media (prefers-color-scheme: dark) { :root { --paper: #0B1020; --card: #131a30; --ink: #EEF0F7; --ink-2: #A8AEC6; --line: #263050; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 40px 16px 60px; }
+  .brand { font-weight: 800; font-size: 28px; letter-spacing: -.02em; margin: 0; }
+  .brand span { color: var(--trace); }
+  h1 { font-size: 22px; margin: 6px 0 4px; }
+  p.lead { color: var(--ink-2); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .step { display: flex; gap: 14px; margin-bottom: 20px; }
+  .n { flex: 0 0 30px; height: 30px; border-radius: 50%; background: var(--trace); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .step label { font-weight: 600; display: block; margin-bottom: 6px; }
+  .step .grow { flex: 1; min-width: 0; }
+  input[type=file], input[type=password], input[type=text] { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 0 0 auto; }
+  button { padding: 11px 18px; border-radius: 10px; border: 0; background: var(--ink); color: var(--paper); font: inherit; font-weight: 600; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  button:disabled { opacity: .5; cursor: default; }
+  #go { width: 100%; padding: 14px; font-size: 17px; background: var(--trace); color: #fff; }
+  #out { margin-top: 18px; padding: 14px 16px; border-radius: 12px; display: none; }
+  #out.ok { display: block; background: rgba(31,138,91,.1); border: 1px solid rgba(31,138,91,.35); }
+  #out.bad { display: block; background: rgba(192,57,43,.1); border: 1px solid rgba(192,57,43,.35); }
+  #out.wait { display: block; background: rgba(120,120,140,.1); border: 1px solid var(--line); }
+  #out a { color: inherit; font-weight: 700; }
+  .note { color: var(--ink-2); font-size: 14px; margin-top: 22px; }
+  .note b { color: var(--ink); }
+  ul { padding-left: 20px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">JoPal<span>-</span>CHF</p>
+  <h1>Open a backup</h1>
+  <p class="lead">Unlock a weekly backup file with the registry key. Everything happens on this computer: the file and the key are never sent anywhere.</p>
+
+  <div class="card">
+    <div class="step"><div class="n">1</div><div class="grow">
+      <label for="file">Choose the backup file</label>
+      <input id="file" type="file" accept=".enc">
+      <div class="note" style="margin-top:6px">The file from the email, named like <b>jochf-2026-12-11.sql.gz.enc</b></div>
+    </div></div>
+    <div class="step"><div class="n">2</div><div class="grow">
+      <label for="key">Paste the registry key (PII_KEY)</label>
+      <div class="row"><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="jochf-…"><button class="ghost" type="button" id="show">Show</button></div>
+    </div></div>
+    <div class="step" style="margin-bottom:0"><div class="n">3</div><div class="grow">
+      <button id="go" type="button">Unlock the backup</button>
+    </div></div>
+    <div id="out" role="status"></div>
+  </div>
+
+  <div class="note">
+    <b>What you get:</b> a <b>.sql</b> file, which is the full database as text.
+    <ul>
+      <li>To see the tables, open it with the free app <b>DB Browser for SQLite</b>: File → Import → Database from SQL file.</li>
+      <li>To put the data back into the live system after a problem, send the .sql file to whoever manages the registry. The steps are in SETUP.md, under "Restore a backup".</li>
+      <li>Patient names and ID numbers stay locked inside the file even after unlocking. They only show in the registry itself after a restore.</li>
+    </ul>
+  </div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const out = (cls, html) => { const o = $('#out'); o.className = cls; o.innerHTML = html; };
+$('#show').onclick = () => { const k = $('#key'); k.type = k.type === 'password' ? 'text' : 'password'; $('#show').textContent = k.type === 'password' ? 'Show' : 'Hide'; };
+
+// The file is made by: openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt (SHA-256), then gzip inside.
+async function unlock(buf, pass) {
+  const bytes = new Uint8Array(buf);
+  const head = new TextDecoder().decode(bytes.slice(0, 8));
+  if (head !== 'Salted__') throw new Error('This does not look like a registry backup file.');
+  const salt = bytes.slice(8, 16), data = bytes.slice(16);
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' }, base, 48 * 8));
+  const key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-CBC', false, ['decrypt']);
+  let plain;
+  try { plain = await crypto.subtle.decrypt({ name: 'AES-CBC', iv: bits.slice(32, 48) }, key, data); }
+  catch { throw new Error('The key is not correct for this file.'); }
+  const stream = new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'));
+  try { return await new Response(stream).text(); } catch { throw new Error('The key is not correct for this file.'); }
+}
+
+$('#go').onclick = async () => {
+  const f = $('#file').files[0], pass = $('#key').value.trim();
+  if (!f) return out('bad', 'Choose the backup file first (step 1).');
+  if (!pass) return out('bad', 'Paste the registry key first (step 2).');
+  $('#go').disabled = true; out('wait', 'Unlocking… this takes a few seconds.');
+  try {
+    const sql = await unlock(await f.arrayBuffer(), pass);
+    const count = t => (sql.match(new RegExp("INSERT INTO \"?docs\"?[^\\n]*?VALUES\\s*\\('" + t + "'", 'g')) || []).length;
+    const name = f.name.replace(/\.gz\.enc$/, '').replace(/\.enc$/, '') + (/\.sql$/.test(f.name.replace(/\.gz\.enc$/, '')) ? '' : '.sql');
+    const url = URL.createObjectURL(new Blob([sql], { type: 'application/sql' }));
+    out('ok', `<b>Unlocked.</b> Patients: <b>${count('patients')}</b> · Visits: <b>${count('visits')}</b> · Users: <b>${count('users')}</b><br><a href="${url}" download="${name}">Download ${name}</a> (${Math.ceil(sql.length / 1024)} KB)`);
+  } catch (e) { out('bad', e.message || 'Could not open this file.'); }
+  finally { $('#go').disabled = false; }
+};
+</script>
+</body>
+</html>

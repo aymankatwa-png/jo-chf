@@ -43,7 +43,9 @@ Then:
 - **Weekly email**: every Friday the same encrypted file is emailed to the addresses in the `BACKUP_EMAILS` secret (comma-separated), through Brevo (`BREVO_API_KEY` secret). Run it any time from Actions → Daily backup → Run workflow → tick "Also email the backup now".
 
 ### Restore a backup
-Download the file (from the email, or the GitHub artifact), then
+**Easiest way to open a backup:** go to https://jopalchf.com/tools/open-backup.html, choose the file, paste PII_KEY, and download the .sql file. It runs only in your browser; nothing is uploaded.
+
+Command-line way (and restoring into Cloudflare): download the file (from the email, or the GitHub artifact), then
   `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in jochf-DATE.sql.gz.enc -out jochf.sql.gz -pass pass:<PII_KEY>`
   `gunzip jochf.sql.gz && npx wrangler d1 execute jo-chf --remote --file=jochf.sql`
 
