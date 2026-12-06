@@ -42,12 +42,12 @@ function isFilledField(obj, f) {
   return isFilled(getPath(obj, f.k));
 }
 function ndToggle(f, nd, ro, v) {
-  // Most fields: "Not reported" / "Unknown". A count field with ndNone: "None" (sets the value to 0) / "Unknown".
+  // Most fields: "Not done" / "Unknown". A count field with ndNone: "None" (sets the value to 0) / "Unknown".
   const k = f.k;
   const first = f.ndNone
     ? `<button type="button" data-nd="${k}" data-v="none" aria-pressed="${v === 0 && !nd}" title="None (zero)"${attr('disabled', ro)}>None</button>`
-    : `<button type="button" data-nd="${k}" data-v="nd" aria-pressed="${nd === 'nd'}" title="Not reported"${attr('disabled', ro)}>Not reported</button>`;
-  return `<span class="nd-toggle" role="group" aria-label="${f.ndNone ? 'Mark as none or unknown' : 'Mark as not reported or unknown'}">
+    : `<button type="button" data-nd="${k}" data-v="nd" aria-pressed="${nd === 'nd'}" title="Not done"${attr('disabled', ro)}>Not done</button>`;
+  return `<span class="nd-toggle" role="group" aria-label="${f.ndNone ? 'Mark as none or unknown' : 'Mark as not done or unknown'}">
     ${first}
     <button type="button" data-nd="${k}" data-v="unk" aria-pressed="${nd === 'unk'}" title="Unknown"${attr('disabled', ro)}>Unknown</button></span>`;
 }

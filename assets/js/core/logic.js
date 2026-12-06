@@ -385,7 +385,7 @@ export function dateIssues(patient, today) {
 }
 
 // ---------- completeness ----------
-// Required baseline fields. A field also counts as complete when it is marked "not reported" or "unknown".
+// Required baseline fields. A field also counts as complete when it is marked "not done" or "unknown".
 export function requiredFields(patient) {
   const f = [
     'enrollment.visitDate', 'enrollment.enrollmentDate', 'enrollment.consentDate',
@@ -418,7 +418,7 @@ export function completeness(patient) {
 export function completionBlockers(patient, targets, today) {
   const out = [];
   const c = completeness(patient);
-  if (c.missing.length) out.push(...c.missing.map(p => ({ path: p, msg: 'Required field is empty (fill it, or mark it not reported / unknown).' })));
+  if (c.missing.length) out.push(...c.missing.map(p => ({ path: p, msg: 'Required field is empty (fill it, or mark it not done / unknown).' })));
   for (const i of [...rangeIssues(patient), ...dateIssues(patient, today)]) if (i.level === 'error') out.push(i);
   const meds = patient.baselineMeds || [];
   const need = gdmtNeedsReason(meds, targets, patient.demographics?.weight);
