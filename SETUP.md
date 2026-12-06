@@ -40,7 +40,7 @@ Then:
 ## Backups
 - Cloudflare D1 keeps a 30-day point-in-time history (Time Travel): `npx wrangler d1 time-travel restore jo-chf --timestamp=<ISO time>`.
 - **Daily backup** workflow saves an encrypted copy (AES-256 with `PII_KEY`) as a workflow artifact for 90 days.
-- **Weekly email**: every Friday the same encrypted file is emailed to the addresses in the `BACKUP_EMAILS` secret (comma-separated), through Brevo (`BREVO_API_KEY` secret). Run it any time from Actions → Daily backup → Run workflow → tick "Also email the backup now".
+- **Weekly email**: every Friday the same encrypted file is emailed to the addresses in the Worker secret `BACKUP_EMAILS` (comma-separated), sent by Cloudflare Email Service from backup@jopalchf.com. On the free Workers plan each address must first be a verified destination address (Cloudflare → Email Routing → Destination addresses). Run it any time from Actions → Daily backup → Run workflow → tick "Also email the backup now".
 
 ### Restore a backup
 **Easiest way to open a backup:** go to https://jopalchf.com/tools/open-backup.html, choose the file, paste PII_KEY, and download the .sql file. It runs only in your browser; nothing is uploaded.

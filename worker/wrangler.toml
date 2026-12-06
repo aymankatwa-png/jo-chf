@@ -12,6 +12,12 @@ MAIL_FROM = "media@moomken.org"
 MAIL_FROM_NAME = "JoPal-CHF Registry"
 PBKDF2_ITERATIONS = "100000"
 ALLOW_LOCALHOST = "0"
+BACKUP_FROM = "backup@jopalchf.com"
+# BACKUP_EMAILS (who gets the weekly backup) is a Worker secret, set in the Cloudflare dashboard.
+
+# Cloudflare Email Service (needs jopalchf.com onboarded for Email Sending).
+[[send_email]]
+name = "EMAIL"
 
 [[d1_databases]]
 binding = "DB"
