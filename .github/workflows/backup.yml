@@ -73,4 +73,4 @@ jobs:
           CODE=$(curl -s -o resp.txt -w "%{http_code}" -X POST "$API/internal/backup-mail" -H "Content-Type: application/json" -H "X-Backup-Time: $T" -H "X-Backup-Sig: $SIG" --data-binary @body.json)
           echo "Server answered $CODE: $(cat resp.txt)"
           rm -f body.json
-          case "$CODE" in 2*) ;; *) exit 1;; esac
+          case "$CODE" in 200) ;; 207) echo "::warning::Some addresses did not get the backup: $(cat resp.txt)";; *) exit 1;; esac

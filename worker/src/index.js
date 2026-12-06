@@ -71,15 +71,21 @@ async function backupMail(req, env) {
     <p>The full database is attached. It is encrypted (AES-256), so it is safe in email. It opens only with the registry key, which is never sent by email.</p>
     <p><b>To open it:</b> go to <a href="${site}/tools/open-backup.html">${site.replace(/^https:\/\//, '')}/tools/open-backup.html</a>, choose the file and paste the key. Nothing is uploaded.</p>
     <p style="color:#777;font-size:12px">Sent automatically every Friday. Daily copies are also kept on GitHub for 90 days, and Cloudflare keeps 30 days of history.</p></div>`;
-  try {
-    await env.EMAIL.send({
-      from: { email: env.BACKUP_FROM || 'backup@jopalchf.com', name: 'JoPal-CHF Registry' }, to,
-      subject: `JoPal-CHF weekly backup ${String(b.stamp || '').slice(0, 10)} (${Number(c.patients || 0)} patients)`,
-      html, text: 'JoPal-CHF weekly backup. The encrypted database is attached. Open it at ' + site + '/tools/open-backup.html',
-      attachments: [{ content: b.content, filename: String(b.filename || 'backup.sql.gz.enc').replace(/[^\w.\-]/g, ''), type: 'application/octet-stream', disposition: 'attachment' }],
-    });
-  } catch (e) { return plain('Send failed: ' + (e.code || '') + ' ' + (e.message || e), 502); }
-  return plain('Sent to ' + to.length + ' address(es).', 200);
+  // One email per person, so an address that is not verified yet cannot block the others.
+  const ok = [], failed = [];
+  for (const addr of to) {
+    try {
+      await env.EMAIL.send({
+        from: { email: env.BACKUP_FROM || 'backup@jopalchf.com', name: 'JoPal-CHF Registry' }, to: addr,
+        subject: `JoPal-CHF weekly backup ${String(b.stamp || '').slice(0, 10)} (${Number(c.patients || 0)} patients)`,
+        html, text: 'JoPal-CHF weekly backup. The encrypted database is attached. Open it at ' + site + '/tools/open-backup.html',
+        attachments: [{ content: b.content, filename: String(b.filename || 'backup.sql.gz.enc').replace(/[^\w.\-]/g, ''), type: 'application/octet-stream', disposition: 'attachment' }],
+      });
+      ok.push(addr);
+    } catch (e) { failed.push(addr + ' (' + (e.code || e.message || 'error') + ')'); }
+  }
+  const msg = `Sent: ${ok.join(', ') || 'none'}` + (failed.length ? ` | Not sent: ${failed.join(', ')}` : '');
+  return plain(msg, ok.length ? (failed.length ? 207 : 200) : 502);
 }
 
 // Simple per-address limit on sign-in attempts (on top of the per-account lock).
