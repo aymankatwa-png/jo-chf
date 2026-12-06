@@ -2,8 +2,8 @@
 
 Electronic data capture and live analytics for **JoPal-CHF**, a prospective multicenter registry of about 1,000 adults with heart failure across 10–20 centers in Jordan, followed at 30 days, 6 months and 12 months (ESC 2026 classification).
 
-- **Open the registry:** https://aymankatwa-png.github.io/jo-chf/
-- **User guide for doctors:** https://aymankatwa-png.github.io/jo-chf/guide/
+- **Open the registry:** https://jopalchf.com/
+- **User guide for doctors:** https://jopalchf.com/guide/
 - **Demo:** on the sign-in page press *Explore the demo* (500+ invented patients, password `demo1234`)
 
 ![Dashboard](guide/img/03-dashboard.jpg)

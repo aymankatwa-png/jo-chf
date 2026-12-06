@@ -34,7 +34,7 @@ Open the website. Because the registry has no administrator yet, it shows **Crea
 Then:
 1. **Centers & targets**: add each center (code + name + target).
 2. **Study settings**: confirm window start, target doses, KCCQ text.
-3. Send the guide link to the site teams: `https://aymankatwa-png.github.io/jo-chf/guide/`.
+3. Send the guide link to the site teams: `https://jopalchf.com/guide/`.
 4. Approve their requests in **Users**.
 
 ## Backups
