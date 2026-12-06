@@ -40,7 +40,10 @@ Then:
 ## Backups
 - Cloudflare D1 keeps a 30-day point-in-time history (Time Travel): `npx wrangler d1 time-travel restore jo-chf --timestamp=<ISO time>`.
 - **Daily backup** workflow saves an encrypted copy (AES-256 with `PII_KEY`) as a workflow artifact for 90 days.
-  To restore: download the artifact, then
+- **Weekly email**: every Friday the same encrypted file is emailed to the addresses in the `BACKUP_EMAILS` secret (comma-separated), through Brevo (`BREVO_API_KEY` secret). Run it any time from Actions → Daily backup → Run workflow → tick "Also email the backup now".
+
+### Restore a backup
+Download the file (from the email, or the GitHub artifact), then
   `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in jochf-DATE.sql.gz.enc -out jochf.sql.gz -pass pass:<PII_KEY>`
   `gunzip jochf.sql.gz && npx wrangler d1 execute jo-chf --remote --file=jochf.sql`
 

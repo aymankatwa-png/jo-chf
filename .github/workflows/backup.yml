@@ -1,4 +1,6 @@
-# Daily encrypted backup of the Jo-CHF database, kept for 90 days as a workflow artifact.
+# Daily encrypted backup of the registry database, kept for 90 days as a workflow artifact.
+# Every Friday the same encrypted file is also emailed to the addresses in the BACKUP_EMAILS secret
+# (comma-separated), sent through Brevo (BREVO_API_KEY secret). Without those secrets the email step is skipped.
 # The file is encrypted with PII_KEY (AES-256), so it is safe even though the repository is public.
 # Cloudflare D1 also keeps its own 30-day point-in-time history ("Time Travel").
 name: Daily backup
@@ -6,7 +8,13 @@ name: Daily backup
 on:
   schedule:
     - cron: "17 1 * * *"   # every day at 01:17 UTC (03:17 Jordan time)
+    - cron: "47 5 * * 5"   # every Friday at 05:47 UTC: backup + email
   workflow_dispatch:
+    inputs:
+      email:
+        description: "Also email the backup now"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,9 +46,43 @@ jobs:
           openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "jochf-$STAMP.sql.gz" -out "jochf-$STAMP.sql.gz.enc" -pass env:PII_KEY
           rm "jochf-$STAMP.sql.gz"
           echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          npx wrangler d1 execute jo-chf --remote --json --command "SELECT tbl, COUNT(*) AS n FROM docs WHERE tbl IN ('patients','visits','events','users','centers') GROUP BY tbl" 2>/dev/null | sed -n '/^\[/,$p' > counts.json || echo "[]" > counts.json
       - uses: actions/upload-artifact@v5
         with:
           name: jochf-backup-${{ env.STAMP }}
           path: worker/jochf-*.sql.gz.enc
           retention-days: 90
           if-no-files-found: ignore
+      - name: Email the weekly backup
+        if: github.event.schedule == '47 5 * * 5' || inputs.email == true
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BACKUP_EMAILS: ${{ secrets.BACKUP_EMAILS }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        working-directory: worker
+        run: |
+          set -e
+          if [ -z "$BREVO_API_KEY" ] || [ -z "$BACKUP_EMAILS" ]; then echo "BREVO_API_KEY or BACKUP_EMAILS not set. Skipping email."; exit 0; fi
+          F=$(ls jochf-*.sql.gz.enc 2>/dev/null | head -1)
+          if [ -z "$F" ]; then echo "No backup file. Skipping email."; exit 0; fi
+          node - "$F" > mail.json <<'JS'
+          const fs = require('fs'); const f = process.argv[2];
+          const buf = fs.readFileSync(f); const kb = Math.ceil(buf.length / 1024);
+          let counts = {}; try { const r = JSON.parse(fs.readFileSync('counts.json', 'utf8')); (r[0]?.results || []).forEach(x => counts[x.tbl] = x.n); } catch {}
+          const row = (k, l) => `<tr><td style="padding:4px 14px 4px 0;color:#555">${l}</td><td style="padding:4px 0"><b>${counts[k] ?? 0}</b></td></tr>`;
+          const attach = buf.length < 9 * 1024 * 1024;
+          const to = process.env.BACKUP_EMAILS.split(/[,;\s]+/).filter(Boolean).map(email => ({ email }));
+          const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#1b1b2f;max-width:560px">
+            <h2 style="margin:0 0 6px">JoPal-CHF weekly backup</h2>
+            <p style="margin:0 0 14px;color:#555">${process.env.STAMP} · file size ${kb} KB</p>
+            <table>${row('patients','Patients')}${row('visits','Follow-up visits')}${row('events','Events')}${row('users','User accounts')}${row('centers','Centers')}</table>
+            <p>${attach ? 'The full database is attached' : 'The file is too large to attach. Download it here (kept 90 days): <a href="' + process.env.RUN_URL + '">backup run</a>'}. It is encrypted (AES-256), so it is safe in email. It can only be opened with the registry key (PII_KEY), which is never sent by email.</p>
+            <p style="color:#555;font-size:12px">To restore, see "Restore a backup" in SETUP.md in the GitHub repository. Daily copies are also kept on GitHub for 90 days, and Cloudflare keeps 30 days of history.</p></div>`;
+          const msg = { sender: { name: 'JoPal-CHF Registry', email: 'media@moomken.org' }, to, subject: `JoPal-CHF weekly backup ${process.env.STAMP} (${counts.patients ?? 0} patients)`, htmlContent: html };
+          if (attach) msg.attachment = [{ name: f, content: buf.toString('base64') }];
+          process.stdout.write(JSON.stringify(msg));
+          JS
+          CODE=$(curl -s -o resp.txt -w "%{http_code}" https://api.brevo.com/v3/smtp/email -H "api-key: $BREVO_API_KEY" -H "Content-Type: application/json" --data @mail.json)
+          echo "Brevo answered $CODE"; cat resp.txt; echo
+          rm -f mail.json
+          case "$CODE" in 2*) ;; *) exit 1;; esac
